@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
@@ -18,6 +18,32 @@ export function MarketingLayout() {
   const [open, setOpen] = useState(false);
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  // Section anchors (e.g. "/#features") must scroll to the section rather than
+  // navigate — otherwise, under hash routing or when the app is opened as a
+  // local file, the browser treats the leading "/" as a path and leaves the app.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement).closest('a');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      // Only intercept in-page section anchors ("#features", "/#pricing").
+      // Router links render as "#/login", "#/checkout" — the slash right after
+      // "#" excludes them so real navigation is never hijacked.
+      const match = href.match(/^\/?#([^/].*)$/);
+      if (!match) return;
+      e.preventDefault();
+      const el = document.getElementById(match[1]);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+        setOpen(false);
+      } else {
+        navigate('/');
+      }
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [navigate]);
 
   return (
     <div className="flex min-h-screen flex-col bg-navy-50 dark:bg-navy-950">
